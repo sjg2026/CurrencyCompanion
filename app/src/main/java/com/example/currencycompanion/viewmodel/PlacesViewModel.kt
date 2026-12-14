@@ -1,6 +1,5 @@
 
 
-
 package com.example.currencycompanion.viewmodel
 
 import android.util.Log
@@ -19,7 +18,6 @@ import java.io.IOException
 
 class PlacesViewModel : ViewModel() {
 
-
     private val repository =
         PlacesRepository(GeoapifyRetrofitInstance.api)
 
@@ -32,45 +30,55 @@ class PlacesViewModel : ViewModel() {
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    // The categories we want to search
     private val categories =
         "tourism.attraction,entertainment.museum,leisure.park"
 
-    // The geographic rectangle tested in Geoapify
-    private val filter =
-        "rect:10.716463143326969,48.755151258420966,10.835314015356737,48.680903341613316"
-
     private val limit = 20
 
-    init {
-        getPlaces()
-    }
+    // Search within 5 km of the destination
+    private val radius = 5000
 
-    fun getPlaces() {
+    fun getPlaces(destination: String) {
 
         viewModelScope.launch {
-
             try {
                 _isLoading.value = true
                 _errorMessage.value = null
+                _places.value = null
 
-                Log.e("GeoapifyTest", "NEW CODE TEST - VERSION 2")
+                if (destination.isBlank()) {
+                    _errorMessage.value = "Please enter a destination."
+                    return@launch
+                }
 
-                Log.d("GeoapifyTest", "STEP 2: Before endpoint")
+                Log.d("GeoapifyTest", "Searching for: $destination")
 
-                val endpoint = "https://api.geoapify.com/v2/places"
+                // Step 1: Find destination coordinates
+                val geocodingResult = repository
+                    .searchDestination(
+                        destination = destination,
+                        apiKey = BuildConfig.GEOAPIFY_API_KEY
+                    )
+                    .results
+                    .firstOrNull()
 
-                Log.d("GeoapifyTest", "STEP 3: Endpoint created")
-                Log.d("GeoapifyTest", "Endpoint: $endpoint")
+                if (geocodingResult == null) {
+                    _errorMessage.value =
+                        "Destination not found. Please try another city."
+                    return@launch
+                }
 
-                Log.d("GeoapifyTest", "STEP 4: Before repository call")
-                Log.d("GeoapifyTest", "Categories: $categories")
-                Log.d("GeoapifyTest", "Limit: $limit")
+                val latitude = geocodingResult.lat
+                val longitude = geocodingResult.lon
 
-                Log.d(
-                    "GeoapifyTest",
-                    "API key available: ${BuildConfig.GEOAPIFY_API_KEY.isNotBlank()}"
-                )
+                Log.d("GeoapifyTest", "Latitude: $latitude")
+                Log.d("GeoapifyTest", "Longitude: $longitude")
+
+                // Step 2: Create a 5 km search area
+                val filter =
+                    "circle:$longitude,$latitude,$radius"
+
+                // Step 3: Find nearby attractions
                 val result = repository.getPlaces(
                     categories = categories,
                     filter = filter,
@@ -80,51 +88,25 @@ class PlacesViewModel : ViewModel() {
 
                 _places.value = result
 
-                Log.d("GeoapifyTest", "Places API request successful")
                 Log.d(
                     "GeoapifyTest",
-                    "Total places received: ${result.features.size}"
+                    "Places received: ${result.features.size}"
                 )
 
-                result.features.forEach { place ->
-
-                    Log.d(
-                        "GeoapifyTest",
-                        "Place: ${place.properties.name ?: "Name unavailable"}"
-                    )
-
-                    Log.d(
-                        "GeoapifyTest",
-                        "Address: ${place.properties.formatted}"
-                    )
-
-                    Log.d(
-                        "GeoapifyTest",
-                        "Categories: ${place.properties.categories}"
-                    )
-                }
-
             } catch (e: IOException) {
-
                 _errorMessage.value =
                     "Please check your internet connection."
-
                 Log.e("GeoapifyTest", "Network error", e)
 
             } catch (e: HttpException) {
-
                 _errorMessage.value = "API error: ${e.code()}"
-
-                Log.e("GeoapifyTest", "API error: ${e.code()}", e)
+                Log.e("GeoapifyTest", "API error", e)
 
             } catch (e: Exception) {
-
                 _errorMessage.value = "Something went wrong."
-
                 Log.e("GeoapifyTest", "Unexpected error", e)
 
             } finally {
-
                 _isLoading.value = false
             }
         }
