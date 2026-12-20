@@ -10,17 +10,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.currencycompanion.viewmodel.PlacesViewModel
+import com.example.currencycompanion.viewmodel.TripViewModel
 
 @Composable
 fun PlacesScreen(
     onBackClick: () -> Unit,
-    placesViewModel: PlacesViewModel
+    placesViewModel: PlacesViewModel,
+    tripViewModel: TripViewModel
 ) {
     var destination by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
 
     val places by placesViewModel.places.collectAsState()
     val isLoading by placesViewModel.isLoading.collectAsState()
     val errorMessage by placesViewModel.errorMessage.collectAsState()
+
+    val tripState by tripViewModel.uiState.collectAsState()
+
+    // Load saved trips from Firestore
+    LaunchedEffect(Unit) {
+        tripViewModel.getTrips()
+    }
 
     Column(
         modifier = Modifier
@@ -34,10 +44,54 @@ fun PlacesScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        Text("Choose one of your saved trips:")
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Select a saved trip")
+            }
+
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                tripState.trips.forEach { trip ->
+                    DropdownMenuItem(
+                        text = {
+                            Text("${trip.tripName} - ${trip.destination}")
+                        },
+                        onClick = {
+                            destination = trip.destination
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        if (tripState.isLoading) {
+            Text("Loading saved trips...")
+        } else if (tripState.trips.isEmpty()) {
+            Text("No saved trips found. You can enter a destination below.")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text("Or enter a destination manually:")
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         OutlinedTextField(
             value = destination,
             onValueChange = { destination = it },
-            label = { Text("Enter a destination (e.g. Paris)") },
+            label = {
+                Text("Destination (e.g. Paris)")
+            },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -48,7 +102,7 @@ fun PlacesScreen(
             onClick = {
                 placesViewModel.getPlaces(destination.trim())
             },
-            enabled = !isLoading,
+            enabled = !isLoading && destination.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (isLoading) "Searching..." else "Search Places")
@@ -82,6 +136,7 @@ fun PlacesScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 LazyColumn(
+                    modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(features) { place ->

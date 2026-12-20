@@ -11,11 +11,18 @@ import com.example.currencycompanion.screens.CreateTripScreen
 import com.example.currencycompanion.viewmodel.TripViewModel
 import com.example.currencycompanion.screens.PlacesScreen
 import com.example.currencycompanion.viewmodel.PlacesViewModel
+import com.example.currencycompanion.screens.CurrencyScreen
+import com.example.currencycompanion.viewmodel.CurrencyViewModel
+import com.example.currencycompanion.screens.ExpenseScreen
+import com.example.currencycompanion.viewmodel.ExpenseViewModel
 
 
 @Composable
     fun AppNavigation(tripViewModel: TripViewModel,
-                      placesViewModel: PlacesViewModel) {
+                      placesViewModel: PlacesViewModel,
+                      currencyViewModel: CurrencyViewModel,
+                      expenseViewModel: ExpenseViewModel
+    ) {
 
     val navController = rememberNavController()
 
@@ -34,6 +41,12 @@ import com.example.currencycompanion.viewmodel.PlacesViewModel
                 },
                 onDiscoverPlacesClick = {
                     navController.navigate("places")
+                },
+                onCurrencyClick = {
+                    navController.navigate("currency")
+                },
+                onExpensesClick = {
+                    navController.navigate("expenses")
                 }
             )
         }
@@ -61,7 +74,8 @@ import com.example.currencycompanion.viewmodel.PlacesViewModel
                 onBackClick = {
                     navController.popBackStack()
                 },
-                placesViewModel = placesViewModel
+                placesViewModel = placesViewModel,
+                tripViewModel = tripViewModel
             )
         }
         composable("health") {
@@ -69,11 +83,22 @@ import com.example.currencycompanion.viewmodel.PlacesViewModel
         }
 
         composable("currency") {
-            // Currency Converter screen will go here
+            CurrencyScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                currencyViewModel = currencyViewModel
+            )
         }
 
         composable("expenses") {
-            // Expense Tracker screen will go here
+            ExpenseScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                expenseViewModel = expenseViewModel,
+                tripViewModel = tripViewModel
+            )
         }
     }
-}
+    }

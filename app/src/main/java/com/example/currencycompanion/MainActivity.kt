@@ -17,12 +17,16 @@ import com.example.currencycompanion.ui.theme.CurrencyCompanionTheme
 import com.example.currencycompanion.viewmodel.CurrencyViewModel
 import com.example.currencycompanion.viewmodel.PlacesViewModel
 import com.example.currencycompanion.viewmodel.TripViewModel
+import com.example.currencycompanion.viewmodel.ExpenseViewModel
+
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var currencyViewModel: CurrencyViewModel
     private lateinit var placesViewModel: PlacesViewModel
     private lateinit var tripViewModel: TripViewModel
+
+    private lateinit var expenseViewModel: ExpenseViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,6 +42,9 @@ class MainActivity : ComponentActivity() {
         tripViewModel =
             ViewModelProvider(this)[TripViewModel::class.java]
 
+        expenseViewModel =
+            ViewModelProvider(this)[ExpenseViewModel::class.java]
+
         setContent {
             CurrencyCompanionTheme {
                 Scaffold(
@@ -48,7 +55,9 @@ class MainActivity : ComponentActivity() {
                     ) {
                         AppNavigation(
                             tripViewModel = tripViewModel,
-                            placesViewModel = placesViewModel
+                            placesViewModel = placesViewModel,
+                            currencyViewModel = currencyViewModel,
+                            expenseViewModel = expenseViewModel
                         )
                     }
                 }

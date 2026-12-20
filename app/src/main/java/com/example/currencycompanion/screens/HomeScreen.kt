@@ -15,7 +15,10 @@ import androidx.compose.ui.unit.sp
 fun HomeScreen(
     onCreateTripClick: () -> Unit,
     onMyTripsClick: () -> Unit,
-    onDiscoverPlacesClick: () -> Unit
+    onDiscoverPlacesClick: () -> Unit,
+    onCurrencyClick: () -> Unit,
+    onExpensesClick: () -> Unit
+
 ) {
     Column(
         modifier = Modifier
@@ -61,11 +64,13 @@ fun HomeScreen(
             Text("Discover Places")
         }
 
-        Button(onClick = { }) {
+        Button(onClick = onCurrencyClick) {
             Text("Currency Converter")
         }
 
-        Button(onClick = { }) {
+        Button(
+            onClick = onExpensesClick,
+        ) {
             Text("Expense Tracker")
         }
 
