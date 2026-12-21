@@ -15,6 +15,7 @@ import com.example.currencycompanion.screens.CurrencyScreen
 import com.example.currencycompanion.viewmodel.CurrencyViewModel
 import com.example.currencycompanion.screens.ExpenseScreen
 import com.example.currencycompanion.viewmodel.ExpenseViewModel
+import com.example.currencycompanion.screens.TravelHealthScreen
 
 
 @Composable
@@ -47,6 +48,8 @@ import com.example.currencycompanion.viewmodel.ExpenseViewModel
                 },
                 onExpensesClick = {
                     navController.navigate("expenses")
+                },onTravelHealthClick = {
+                    navController.navigate("health")
                 }
             )
         }
@@ -78,8 +81,13 @@ import com.example.currencycompanion.viewmodel.ExpenseViewModel
                 tripViewModel = tripViewModel
             )
         }
+
         composable("health") {
-            // Travel Health screen will go here
+            TravelHealthScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable("currency") {

@@ -1,5 +1,4 @@
 
-
 package com.example.currencycompanion.screens
 
 import androidx.compose.foundation.layout.*
@@ -17,8 +16,8 @@ fun HomeScreen(
     onMyTripsClick: () -> Unit,
     onDiscoverPlacesClick: () -> Unit,
     onCurrencyClick: () -> Unit,
-    onExpensesClick: () -> Unit
-
+    onExpensesClick: () -> Unit,
+    onTravelHealthClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -68,14 +67,13 @@ fun HomeScreen(
             Text("Currency Converter")
         }
 
-        Button(
-            onClick = onExpensesClick,
-        ) {
+        Button(onClick = onExpensesClick) {
             Text("Expense Tracker")
         }
 
-        Button(onClick = { }) {
+        Button(onClick = onTravelHealthClick) {
             Text("Travel Health")
         }
     }
 }
+

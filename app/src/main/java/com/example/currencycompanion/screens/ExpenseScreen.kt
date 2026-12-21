@@ -1,10 +1,11 @@
 
 
+
 package com.example.currencycompanion.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,9 +14,6 @@ import androidx.compose.ui.unit.sp
 import com.example.currencycompanion.data.model.Expense
 import com.example.currencycompanion.viewmodel.ExpenseViewModel
 import com.example.currencycompanion.viewmodel.TripViewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,7 +32,8 @@ fun ExpenseScreen(
     var tripDropdownExpanded by remember { mutableStateOf(false) }
 
     var filterTripId by remember { mutableStateOf("") }
-    var filterDropdownExpanded by remember { mutableStateOf(false) }
+    var showFilterDropdown by remember { mutableStateOf(false) }
+    var validationMessage by remember { mutableStateOf("") }
 
     val uiState by expenseViewModel.uiState.collectAsState()
     val tripState by tripViewModel.uiState.collectAsState()
@@ -55,16 +54,18 @@ fun ExpenseScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
+
+        // Filter expenses by trip
+
         Text(
             text = "Filter Expenses by Trip",
             fontSize = 18.sp
         )
 
         Spacer(modifier = Modifier.height(8.dp))
-
-        var showFilterDropdown by remember { mutableStateOf(false) }
 
         ExposedDropdownMenuBox(
             expanded = showFilterDropdown,
@@ -119,14 +120,18 @@ fun ExpenseScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 16.dp)
+        )
+
+        // Add a new expense
 
         Text(
-            text = "Saved Expenses",
+            text = "Add New Expense",
             fontSize = 20.sp
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Text("Select Trip")
 
@@ -148,9 +153,7 @@ fun ExpenseScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .menuAnchor(
-                        MenuAnchorType.PrimaryNotEditable
-                    )
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable)
             )
 
             ExposedDropdownMenu(
@@ -218,35 +221,50 @@ fun ExpenseScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Save expense button
+
         Button(
             onClick = {
-                val expenseAmount = amount.toDoubleOrNull()
+                validationMessage = ""
 
-                if (
-                    selectedTripId.isNotBlank() &&
-                    title.isNotBlank() &&
-                    expenseAmount != null &&
-                    expenseAmount > 0 &&
-                    currency.trim().length == 3 &&
-                    category.isNotBlank()
-                ) {
-                    val expense = Expense(
-                        tripId = selectedTripId,
-                        title = title.trim(),
-                        amount = expenseAmount,
-                        currency = currency.trim(),
-                        category = category.trim(),
-                        date = SimpleDateFormat(
-                            "yyyy-MM-dd",
-                            Locale.getDefault()
-                        ).format(Date())
-                    )
+                when {
+                    selectedTripId.isBlank() -> {
+                        validationMessage = "Please select a trip."
+                    }
 
-                    expenseViewModel.saveExpense(expense)
+                    title.isBlank() -> {
+                        validationMessage = "Enter an expense name."
+                    }
 
-                    title = ""
-                    amount = ""
-                    category = "Food"
+                    amount.toDoubleOrNull() == null ||
+                            amount.toDoubleOrNull()!! <= 0 -> {
+                        validationMessage =
+                            "Enter a valid amount greater than zero."
+                    }
+
+                    !currency.trim().matches(Regex("[A-Za-z]{3}")) -> {
+                        validationMessage =
+                            "Enter a three-letter currency code."
+                    }
+
+                    category.isBlank() -> {
+                        validationMessage = "Enter a category."
+                    }
+
+                    else -> {
+                        expenseViewModel.saveExpense(
+                            Expense(
+                                title = title,
+                                amount = amount.toDouble(),
+                                currency = currency.trim().uppercase(),
+                                category = category,
+                                tripId = selectedTripId
+                            )
+                        )
+
+                        title = ""
+                        amount = ""
+                    }
                 }
             },
             enabled = !uiState.isLoading &&
@@ -256,6 +274,13 @@ fun ExpenseScreen(
             Text("Save Expense")
         }
 
+        if (validationMessage.isNotEmpty()) {
+            Text(
+                text = validationMessage,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
         Spacer(modifier = Modifier.height(12.dp))
 
         if (uiState.isLoading) {
@@ -263,10 +288,21 @@ fun ExpenseScreen(
         }
 
         if (uiState.message.isNotEmpty()) {
-            Text(uiState.message)
+            Text(
+                text = uiState.message,
+                color = if (uiState.message.startsWith("Error")) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                }
+            )
         }
 
-        HorizontalDivider()
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 16.dp)
+        )
+
+        // Display saved expenses
 
         Text(
             text = "Saved Expenses",
@@ -275,11 +311,18 @@ fun ExpenseScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        LazyColumn(
-            modifier = Modifier.weight(1f)
-        ) {
+        if (!uiState.isLoading && filteredExpenses.isEmpty()) {
+            Text(
+                text = if (filterTripId.isBlank()) {
+                    "No expenses saved yet. Add your first expense!"
+                } else {
+                    "No expenses found for this trip."
+                },
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            filteredExpenses.forEach { expense ->
 
-            items(filteredExpenses) { expense ->
                 val expenseTrip = tripState.trips.find {
                     it.tripId == expense.tripId
                 }
@@ -297,9 +340,7 @@ fun ExpenseScreen(
                             fontSize = 18.sp
                         )
 
-                        Text(
-                            "${expense.amount} ${expense.currency}"
-                        )
+                        Text("${expense.amount} ${expense.currency}")
 
                         Text("Category: ${expense.category}")
                         Text("Date: ${expense.date}")
@@ -311,6 +352,8 @@ fun ExpenseScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedButton(
             onClick = onBackClick,

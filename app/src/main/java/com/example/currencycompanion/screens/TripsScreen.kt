@@ -42,6 +42,13 @@ fun TripsScreen(
                 Text("Loading your trips...")
             }
 
+            uiState.message.startsWith("Error") -> {
+                Text(
+                    text = uiState.message,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
             uiState.trips.isEmpty() -> {
                 Text("No saved trips yet. Create your first trip!")
             }
