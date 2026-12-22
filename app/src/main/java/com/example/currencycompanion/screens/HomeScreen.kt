@@ -1,4 +1,5 @@
 
+
 package com.example.currencycompanion.screens
 
 import androidx.compose.foundation.layout.*
@@ -12,6 +13,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun HomeScreen(
+    userName: String,
     onCreateTripClick: () -> Unit,
     onMyTripsClick: () -> Unit,
     onDiscoverPlacesClick: () -> Unit,
@@ -42,7 +44,7 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(32.dp))
 
         Text(
-            text = "Welcome, traveler!",
+            text = "Hello, $userName! 👋",
             fontSize = 22.sp,
             fontWeight = FontWeight.SemiBold
         )
@@ -76,4 +78,3 @@ fun HomeScreen(
         }
     }
 }
-
